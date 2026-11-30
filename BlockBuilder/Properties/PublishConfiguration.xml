@@ -18,6 +18,7 @@
 **Features**
 - Lists of buildings you manage in the panel: create, duplicate, rename, delete, check only the ones you want to use. Lists are plain text files in ModsData/BlockBuilder/palettes, so you can share them.
 - Add-buildings view with big pictures, search by name, use (residential, commercial, office, industrial, services, parks, parking), level, lot size (min/max), source (base game or mods), favorites and recently added.
+- Unique buildings group in the search: landmarks and signature buildings, at most one of each per build.
 - Per building: how often it is picked and the maximum number per build.
 - Fill density (relaxed, normal, dense, custom), size order, road order, optional new streets inside deep areas.
 - Move a building in the preview with Ctrl+drag.
@@ -45,6 +46,7 @@
 **기능**
 - 패널에서 건물 리스트 관리: 새로 만들기, 복제, 이름 변경, 삭제, 쓸 건물만 체크. 리스트는 ModsData/BlockBuilder/palettes 의 텍스트 파일이라 공유할 수 있습니다.
 - 큰 그림으로 건물을 고르는 추가 화면: 이름 검색, 용도(주거, 상업, 사무, 산업, 서비스, 공원, 주차장), 레벨, 필지 크기(최소/최대), 출처(기본/모드), 즐겨찾기, 최근 추가.
+- 건물 찾기의 고유건물 그룹: 랜드마크와 시그니처 건물, 한 번에 종류별로 최대 1개.
 - 건물마다 선택 비중과 최대 개수 지정.
 - 채움 강도(여유, 보통, 촘촘, 사용자 지정), 크기 순서, 도로 순서, 깊은 영역의 내부 도로 생성.
 - 미리보기에서 Ctrl+드래그로 건물 이동.
@@ -75,7 +77,7 @@
 	<!--Link to the forum post where the mod can be discussed-->
 	<ForumLink Value="" />
 	<!--Version of the mod-->
-	<ModVersion Value="0.1.0" />
+	<ModVersion Value="0.2.0" />
 	<!--Recommended version of the base game to use the mod-->
 	<GameVersion Value="1.0.*" />
 	<!--Dependency for the mod, can be set multiple times-->
@@ -83,9 +85,24 @@
 	<!--Required DLC, can be set multiple times. Supported values are "Landmark Buildings", "San Fransisco Set", "Beach Properties", "Urban Promenades", "Modern Architecture"-->
 	<RequiredDLC Value="" />
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
-	<ChangeLog Value="First public test version." />
-	<!--<ChangeLog>
-	</ChangeLog>-->
+	<!--<ChangeLog Value="" />-->
+	<ChangeLog>
+- Removed: the experimental "Undo last build".
+- Changed: Shift+click now edits the preview. It removes a building, or adds one that fits an empty spot. The old place-by-hand mode and the "Fill the rest" switch are gone.
+- Added: a Unique buildings group in the building search (at most one of each per build).
+- Fixed: with several painted areas, buildings you moved now count toward the max limit, and the fill works around them.
+- Fixed: the window opening too small until it was moved.
+- Fixed: a scaled window could be dragged past the right edge of the screen.
+
+---
+
+- 제거: 실험적 기능이던 "마지막 짓기 되돌리기".
+- 변경: Shift+클릭이 미리보기를 고칩니다. 건물을 빼거나, 빈자리에 들어가는 건물을 넣습니다. 이전의 직접 놓기 방식과 "빈자리 채우기" 스위치는 없어졌습니다.
+- 추가: 건물 찾기의 고유건물 그룹 (한 번에 종류별로 최대 1개).
+- 수정: 영역을 여러 개 칠했을 때, 옮긴 건물도 최대 개수에 포함하고 그 건물을 피해 채웁니다.
+- 수정: 창을 옮기기 전까지 작게 열리던 문제.
+- 수정: 배율이 바뀐 창을 화면 오른쪽 밖으로 끌 수 있던 문제.
+	</ChangeLog>
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "twitter", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme", "bluesky"-->
 	<ExternalLink Type="" Url="" />
 </Publish>
