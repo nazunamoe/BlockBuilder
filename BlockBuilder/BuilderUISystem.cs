@@ -303,7 +303,6 @@ namespace BlockBuilder
                 }
             })));
             AddBinding(new TriggerBinding<int>(kGroup, "setScope", i => Edit(o => o.Scope = i == 1 ? ItemScope.Checked : ItemScope.All)));
-            AddBinding(new TriggerBinding<bool>(kGroup, "setFillRest", b => Edit(o => o.PlacedOnly = !b)));
             AddBinding(new TriggerBinding<int>(kGroup, "toggleChecked", i => Edit(o =>
             {
                 var palette = PaletteStore.Get(o.ActivePalette);
@@ -434,7 +433,6 @@ namespace BlockBuilder
                 }
             }));
             AddBinding(new TriggerBinding(kGroup, "build", () => m_Tool.RequestApply()));
-            AddBinding(new TriggerBinding(kGroup, "undoBuild", () => m_Tool.RequestUndo()));
             // Brush size does not change the layout: save it without bumping the plan revision.
             AddBinding(new TriggerBinding<int>(kGroup, "setBrush", n =>
             {
@@ -1100,15 +1098,11 @@ namespace BlockBuilder
             sb.Append('{');
             Prop(sb, "active", m_Tool.IsActive);
             Prop(sb, "planned", m_Tool.IsPlanned);
-            Prop(sb, "undoCount", m_Tool.UndoCount);
-            Prop(sb, "undoing", m_Tool.Undoing);
             Prop(sb, "corners", m_Tool.CornerCount);
-            Prop(sb, "designated", m_Tool.DesignatedCount);
             Prop(sb, "buildings", m_Tool.PlannedBuildings);
             Prop(sb, "streets", m_Tool.PlannedStreets);
             Prop(sb, "palette", o.ActivePalette);
             Prop(sb, "scope", o.Scope == ItemScope.Checked ? 1 : 0);
-            Prop(sb, "fillRest", !o.PlacedOnly);
             Prop(sb, "snapOff", o.SnapOff);
             Prop(sb, "selection", (int)o.Selection);
             Prop(sb, "picked", m_Tool.IsPicked);

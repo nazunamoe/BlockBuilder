@@ -21,9 +21,9 @@
 - Per building: how often it is picked and the maximum number per build.
 - Fill density (relaxed, normal, dense, custom), size order, road order, optional new streets inside deep areas.
 - Move a building in the preview with Ctrl+drag.
+- Shift+click a building in the preview to remove it; Shift+click an empty spot to add a fitting building from your list.
 - Brush can stop at roads or cross them; the area edge snaps to the curb and avoids existing buildings.
 - Optional tree fill for the empty ground.
-- Undo the last build (experimental).
 - English and Korean.
 
 **Optional mods**
@@ -48,9 +48,9 @@
 - 건물마다 선택 비중과 최대 개수 지정.
 - 채움 강도(여유, 보통, 촘촘, 사용자 지정), 크기 순서, 도로 순서, 깊은 영역의 내부 도로 생성.
 - 미리보기에서 Ctrl+드래그로 건물 이동.
+- 미리보기에서 Shift+클릭으로 건물 빼기, 빈자리를 Shift+클릭하면 리스트에서 맞는 건물 넣기.
 - 브러시가 도로에서 멈추거나 건널 수 있고, 영역 경계는 연석에 맞춰지며 기존 건물을 피합니다.
 - 빈 땅 나무 심기(선택).
-- 마지막 건설 되돌리기(실험적).
 - 영어, 한국어 지원.
 
 **선택 모드**

@@ -115,10 +115,7 @@ namespace BlockBuilder
         [SettingsUISection(kBuilderTab, kBuildGroup)]
         public ItemScope Scope { get; set; }
 
-        /// <summary>
-        /// Off: build only what was placed with Shift+click. Hidden while that is on hold
-        /// (BuilderTool.kDesignateEnabled); kept so saved settings still load.
-        /// </summary>
+        /// <summary>No longer used (Shift+click now edits the preview); kept so saved settings still load.</summary>
         [SettingsUIHidden]
         public bool PlacedOnly { get; set; }
 
@@ -205,8 +202,8 @@ namespace BlockBuilder
             RecentItems = string.Join("\n", recent);
         }
 
-        // A saved PlacedOnly must not leave builds empty while nothing can be placed by hand.
-        internal Core.FillMode PlacementMode => PlacedOnly && BuilderTool.kDesignateEnabled ? Core.FillMode.FixedOnly : Core.FillMode.Fill;
+        // A saved PlacedOnly must not leave builds empty: the area is always filled.
+        internal Core.FillMode PlacementMode => Core.FillMode.Fill;
 
         /// <summary>Snap options (Game.Tools.Snap bits) turned off in the game's tool options panel. Default 0 = all on.</summary>
         [SettingsUIHidden]

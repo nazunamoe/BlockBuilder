@@ -80,7 +80,6 @@ namespace BlockBuilder
         private readonly List<float3> m_Points = new List<float3>();
         private readonly List<RoadRef> m_RoadRefs = new List<RoadRef>();
         private readonly List<RandomSeed> m_Seeds = new List<RandomSeed>();
-        private readonly List<Placement> m_Fixed = new List<Placement>();
         private List<RoadSegment> m_LastRoads = new List<RoadSegment>();
         private List<Obb> m_LastObstacles = new List<Obb>();
         private State m_State;
@@ -143,13 +142,13 @@ namespace BlockBuilder
             base.OnStartRunning();
             applyAction.shouldBeEnabled = true;
             secondaryApplyAction.shouldBeEnabled = true;
-            // The tool stops whenever the settings menu opens. Keep the drawn area and designated
-            // items so changed options (palette, shuffle, mode) act on it; replan on return.
+            // The tool stops whenever the settings menu opens. Keep the drawn area and hand edits
+            // so changed options (palette, shuffle, mode) act on it; replan on return.
             m_PendingClick = false;
             m_PlanKey = string.Empty;
             m_Submitted = 0;
             InvalidateGraph(); // roads may have changed while another tool was active
-            Mod.log.Info($"builder: started state={m_State} corners={m_Points.Count} designated={m_Fixed.Count}");
+            Mod.log.Info($"builder: started state={m_State} corners={m_Points.Count} pinned={m_Frozen.Count}");
         }
 
         protected override void OnStopRunning()
@@ -165,8 +164,6 @@ namespace BlockBuilder
 
             m_PlanKey = string.Empty;
             m_Submitted = 0;
-            m_Submissions.Clear();
-            m_Undo = UndoPhase.None; // an undo cut short by the menu is simply not done
             m_AllDefinitions.CompleteDependency();
             EntityManager.DestroyEntity(m_AllDefinitions);
             Mod.log.Info("builder: stopped (area kept)");
@@ -177,12 +174,11 @@ namespace BlockBuilder
         {
             base.OnGamePreload(purpose, mode);
             ResetAll();
-            m_LastBuild.Clear(); // positions of another city's build mean nothing here
         }
 
         private void ResetAll()
         {
-            m_Frozen.Clear();
+            ReleasePins();
             m_Moving = null;
             m_Picked = false;
             m_Paint?.Clear();
@@ -190,7 +186,6 @@ namespace BlockBuilder
             m_StrokeActive = false;
             m_LastPaint = new float2(float.MaxValue);
             m_Points.Clear();
-            m_Fixed.Clear();
             m_State = State.Drawing;
             m_Plan = null;
             m_PlanKey = string.Empty;
@@ -208,7 +203,6 @@ namespace BlockBuilder
         private JobHandle ClearPreview(JobHandle deps)
         {
             m_Submitted = 0;
-            m_Submissions.Clear();
             m_PlanKey = string.Empty;
             applyMode = ApplyMode.Clear;
             return DestroyDefinitions(m_DefinitionQuery, m_ToolOutputBarrier, deps);
@@ -238,12 +232,6 @@ namespace BlockBuilder
                 return inputDeps;
             }
 
-            if (UpdateUndo(ref inputDeps))
-            {
-                DrawOverlay();
-                return inputDeps;
-            }
-
             if (m_PendingClick)
             {
                 inputDeps = Settle(inputDeps);
@@ -262,9 +250,9 @@ namespace BlockBuilder
                 }
             }
 
-            // The game's Apply/Cancel actions do not fire while a modifier is held, so Shift+click
-            // is read from the raw mouse. Nothing reacts while the cursor is over the UI (the panel),
-            // so a click on a panel button can never place or commit anything.
+            // The game's Apply/Cancel actions do not fire while a modifier is held, so Shift+click and
+            // Ctrl+drag are read from the raw mouse. Nothing reacts while the cursor is over the UI
+            // (the panel), so a click on a panel button can never place or commit anything.
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             var mouse = UnityEngine.InputSystem.Mouse.current;
             bool shift = keyboard != null && keyboard.shiftKey.isPressed;
@@ -280,37 +268,6 @@ namespace BlockBuilder
                 DrawOverlay();
                 return m_State == State.Planned ? ReplanIfChanged(options, inputDeps) : inputDeps;
             }
-            bool shiftLeft = kDesignateEnabled && shift && !overUI && mouse != null && mouse.leftButton.wasPressedThisFrame;
-            bool shiftRight = kDesignateEnabled && shift && !overUI && mouse != null && mouse.rightButton.wasPressedThisFrame;
-
-            if (shiftRight && m_State == State.Planned)
-            {
-                if (m_Fixed.Count > 0)
-                {
-                    // Remove the designated item under the cursor; elsewhere, the last one placed.
-                    int index = m_Fixed.Count - 1;
-                    if (m_HasCursor)
-                    {
-                        var p = new Vec2(m_Cursor.x, m_Cursor.z);
-                        int hit = m_Fixed.FindLastIndex(f => Polygon.PointInObb(f.Box, p));
-                        if (hit >= 0)
-                        {
-                            index = hit;
-                        }
-                    }
-
-                    m_Fixed.RemoveAt(index);
-                    m_PlanKey = string.Empty;
-                    Note($"removed designated item #{index + 1}, {m_Fixed.Count} left", $"지정 항목을 지웠습니다 (남은 개수 {m_Fixed.Count})");
-                }
-                else
-                {
-                    Note("no designated item to remove", "지울 지정 항목이 없습니다");
-                }
-
-                DrawOverlay();
-                return inputDeps;
-            }
 
             bool ctrl = keyboard != null && keyboard.ctrlKey.isPressed;
             if (UpdateMove(options, mouse, ctrl))
@@ -319,20 +276,23 @@ namespace BlockBuilder
                 return m_State == State.Planned ? ReplanIfChanged(options, inputDeps) : inputDeps;
             }
 
-            if (options.Selection == AreaSelect.Paint)
+            if (shift && !ctrl && mouse != null && mouse.leftButton.wasPressedThisFrame)
             {
-                if (shiftLeft)
+                if (m_State != State.Planned)
                 {
-                    if (m_State == State.Planned && m_HasCursor)
-                    {
-                        Designate(options);
-                    }
-                    else
-                    {
-                        Note("paint blocks first, then shift+click to place a building", "먼저 블록을 칠한 뒤 Shift+클릭으로 건물을 놓으세요");
-                    }
+                    Note("paint or close the area first, then Shift+click to remove or add a building", "먼저 영역을 칠하거나 닫은 뒤 Shift+클릭으로 건물을 빼거나 넣으세요");
+                }
+                else if (m_Plan != null && m_HasCursor && PlanKey(options) == m_PlanKey)
+                {
+                    HandEdit(options);
                 }
 
+                DrawOverlay();
+                return m_State == State.Planned ? ReplanIfChanged(options, inputDeps) : inputDeps;
+            }
+
+            if (options.Selection == AreaSelect.Paint)
+            {
                 if (mouse != null && mouse.rightButton.wasPressedThisFrame && !shift && (m_Paint == null || m_Paint.IsEmpty) && !m_StrokeActive)
                 {
                     // Nothing painted: right click leaves the tool, as in draw mode.
@@ -383,11 +343,6 @@ namespace BlockBuilder
             bool click = !shift && !ctrl && applyAction.WasPressedThisFrame();
             if (m_State == State.Drawing)
             {
-                if (shiftLeft)
-                {
-                    Note("close the area first, then shift+click to designate", "영역을 먼저 닫은 뒤 Shift+클릭으로 지정하세요");
-                }
-
                 UpdateSnap(options);
                 if (click && m_HasCursor)
                 {
@@ -403,7 +358,7 @@ namespace BlockBuilder
 
                         m_State = State.Planned;
                         m_PlanKey = string.Empty;
-                        m_Frozen.Clear();
+                        ReleasePins();
                         Mod.log.Info($"builder: area closed with {m_Points.Count} corners");
                     }
                     else
@@ -417,18 +372,6 @@ namespace BlockBuilder
             }
 
             // Planned
-            if (shiftLeft)
-            {
-                if (m_HasCursor)
-                {
-                    Designate(options);
-                }
-                else
-                {
-                    Mod.log.Info("builder: shift+click ignored, cursor is not on the terrain");
-                }
-            }
-
             if (PlanKey(options) != m_PlanKey)
             {
                 inputDeps = ReplanIfChanged(options, inputDeps);
@@ -611,7 +554,7 @@ namespace BlockBuilder
             }
 
             m_Picked = m_Regions.Count > 0;
-            m_Frozen.Clear(); // the area changed: lay it out afresh
+            ReleasePins(); // the area changed: lay it out afresh
             m_State = m_Picked ? State.Planned : State.Drawing;
             m_PlanKey = string.Empty;
             double area = m_Regions.Sum(x => x.Area);
@@ -628,10 +571,20 @@ namespace BlockBuilder
         // ---- Moving lots in the preview (Ctrl+drag) ----
 
         /// <summary>
-        /// Lots of the current plan pinned after the first move, so moving one building does not
-        /// reshuffle the others. Released when the layout options or the area change.
+        /// Lots of the current plan pinned after the first move or Shift+click, so editing one
+        /// building does not reshuffle the others. Released when the layout options or the area change.
         /// </summary>
         private readonly List<Placement> m_Frozen = new List<Placement>();
+        /// <summary>
+        /// Set by Shift+click: the preview is then exactly the pinned lots and the fill is not run
+        /// again, so a removed building leaves its spot empty.
+        /// </summary>
+        private bool m_HandEdited;
+        /// <summary>The plan the hand editing started from (its area and new streets are kept).</summary>
+        private LayoutResult m_HandBase;
+        /// <summary>Spots lots were removed or dragged from, so they can be filled exactly again.</summary>
+        private readonly List<Obb> m_Vacated = new List<Obb>();
+        private readonly System.Random m_Random = new System.Random();
         private string m_FrozenBase = string.Empty;
         private Placement m_Moving;
         private Obb m_MoveGhost;
@@ -707,23 +660,17 @@ namespace BlockBuilder
 
             if (m_Frozen.Count == 0)
             {
-                foreach (var p in m_Plan.Placements.Where(p => !p.IsFixed))
-                {
-                    m_Frozen.Add(new Placement { ItemId = p.ItemId, Box = p.Box });
-                }
-
-                m_FrozenBase = OptionsKey(options);
+                FreezePlan(options);
             }
 
-            // Plan placements are copies: find the pinned one by item and position.
-            bool Same(Placement p) => p.ItemId == moving.ItemId && Vec2.Distance(p.Box.Center, moving.Box.Center) < 0.01;
-            var pinned = m_Fixed.FirstOrDefault(Same) ?? m_Frozen.FirstOrDefault(Same);
+            var pinned = m_Frozen.FirstOrDefault(p => SameLot(p, moving));
             if (pinned == null)
             {
                 m_Frozen.Add(pinned = new Placement { ItemId = moving.ItemId });
             }
 
             pinned.Box = m_MoveGhost;
+            m_Vacated.Add(moving.Box);
             m_MoveVersion++;
             Note($"moved {moving.ItemId}", $"{moving.ItemId}을(를) 옮겼습니다");
             return true;
@@ -732,12 +679,12 @@ namespace BlockBuilder
         /// <summary>Where a dragged lot goes: against the nearest road and facing it, or at the cursor.</summary>
         private Obb MoveTarget(Placement lot, Vec2 at) => SnapLot(lot.ItemId, lot.Box.Width, lot.Box.Depth, at, lot.Box.Forward);
 
-        private bool MoveFits(Placement lot, Obb box) => LotFits(box, m_Plan?.Placements ?? Enumerable.Empty<Placement>(), lot);
+        private bool MoveFits(Placement lot, Obb box) => LotFits(box, lot);
 
         /// <summary>
-        /// A lot placed by hand (Shift+click or drag): against the nearest curb and facing the road,
-        /// fitted to curves like the fill; without a road nearby (or for items that need none) it
-        /// sits at the point facing <paramref name="forward"/>.
+        /// A dragged lot: against the nearest curb and facing the road, fitted to curves like the
+        /// fill; without a road nearby (or for items that need none) it sits at the point facing
+        /// <paramref name="forward"/>.
         /// </summary>
         private Obb SnapLot(string itemId, double width, double depth, Vec2 at, Vec2 forward)
         {
@@ -751,13 +698,12 @@ namespace BlockBuilder
         }
 
         /// <summary>
-        /// A hand-placed lot may not overlap the given lots, a road or an existing building: one
-        /// overlap error in the game blocks the whole build. Dragging passes every lot of the plan;
-        /// Shift+click only the pinned ones, as the automatic fill is redone around the new lot.
+        /// A dragged lot may not overlap another lot of the plan, a road or an existing building:
+        /// one overlap error in the game blocks the whole build.
         /// </summary>
-        private bool LotFits(Obb box, IEnumerable<Placement> lots, Placement ignore)
+        private bool LotFits(Obb box, Placement ignore)
         {
-            foreach (var other in lots)
+            foreach (var other in m_Plan?.Placements ?? Enumerable.Empty<Placement>())
             {
                 if (!ReferenceEquals(other, ignore) && box.Overlaps(other.Box, 0.01))
                 {
@@ -872,15 +818,15 @@ namespace BlockBuilder
         }
 
         private string PlanKey(Setting options) =>
-            $"{LayoutOptionsKey(options)}|{m_Fixed.Count}|{m_Frozen.Count}|{m_MoveVersion}|{options.Revision}|{options.TreeFill && m_Moving == null}";
+            $"{LayoutOptionsKey(options)}|{m_Frozen.Count}|{m_MoveVersion}|{options.Revision}|{options.TreeFill && m_Moving == null}";
 
         private JobHandle ReplanIfChanged(Setting options, JobHandle deps)
         {
-            if (m_Frozen.Count > 0 && OptionsKey(options) != m_FrozenBase)
+            if ((m_Frozen.Count > 0 || m_HandEdited) && OptionsKey(options) != m_FrozenBase)
             {
-                // A shuffle or another layout option redoes the whole layout: moved lots are released.
-                m_Frozen.Clear();
-                Note("layout redone; moved buildings are no longer pinned", "배치를 새로 짰습니다. 옮긴 건물의 고정이 풀렸습니다");
+                // A shuffle or another layout option redoes the whole layout: hand edits are released.
+                ReleasePins();
+                Note("layout redone; moved, removed and added buildings were released", "배치를 새로 짰습니다. 옮기거나 빼고 넣은 내용이 풀렸습니다");
             }
 
             string key = PlanKey(options);
@@ -905,8 +851,6 @@ namespace BlockBuilder
         internal bool IsPlanned => m_State == State.Planned;
 
         internal int CornerCount => m_Points.Count;
-
-        internal int DesignatedCount => m_Fixed.Count;
 
         internal int PlannedBuildings => m_State == State.Planned && m_Plan != null ? m_Plan.Placements.Count : 0;
 
@@ -962,7 +906,7 @@ namespace BlockBuilder
             }
         }
 
-        /// <summary>Forget the drawn area and designated items (applied on the next tool update).</summary>
+        /// <summary>Forget the drawn area and hand edits (applied on the next tool update).</summary>
         internal void ClearArea()
         {
             if (IsActive)
@@ -996,13 +940,7 @@ namespace BlockBuilder
             }
 
             m_PendingClick = false;
-            bool allow = GetAllowApply();
-            if (m_Undo == UndoPhase.Settling)
-            {
-                return FinishUndo(allow, deps);
-            }
-
-            if (!allow)
+            if (!GetAllowApply())
             {
                 LogErrors(temps);
                 return deps;
@@ -1012,15 +950,13 @@ namespace BlockBuilder
             m_Status = Mod.IsKorean
                 ? $"건물 {m_Plan?.Placements.Count}채, 도로 {m_Plan?.Roads.Count}개를 지었습니다"
                 : $"built {m_Plan?.Placements.Count} buildings and {m_Plan?.Roads.Count} streets";
-            RememberBuild();
             for (int i = 0; i < m_Seeds.Count; i++)
             {
                 m_Seeds[i] = RandomSeed.Next();
             }
 
             m_Points.Clear();
-            m_Fixed.Clear();
-            m_Frozen.Clear();
+            ReleasePins();
             m_Paint?.Clear();
             m_Regions = new List<PaintRegion>();
             m_Picked = false;
@@ -1033,126 +969,118 @@ namespace BlockBuilder
             return DestroyDefinitions(m_DefinitionQuery, m_ToolOutputBarrier, deps);
         }
 
-        /// <summary>
-        /// A lot at <paramref name="at"/> (flush against the nearest road); when it does not fit there it
-        /// slides along the road, up to its own width either way, so a gap next to the click is used.
-        /// </summary>
-        private bool TryFitNear(string itemId, double w, double d, Vec2 at, out Obb fit)
+        // ---- Editing the preview by hand (Shift+click) ----
+
+        /// <summary>A pinned copy of a lot. Which road it faced is not kept: it can change when moved.</summary>
+        private static Placement Pin(Placement p) => new Placement { ItemId = p.ItemId, Box = p.Box, IsFixed = true };
+
+        private static bool SameLot(Placement a, Placement b) => a.ItemId == b.ItemId && Vec2.Distance(a.Box.Center, b.Box.Center) < 0.01;
+
+        /// <summary>Pins every lot of the preview, so an edit does not reshuffle the others.</summary>
+        private void FreezePlan(Setting options)
         {
-            var first = SnapLot(itemId, w, d, at, new Vec2(0, 1));
-            var pinned = m_Fixed.Concat(m_Frozen).ToList();
-            if (LotFits(first, pinned, null))
+            m_Frozen.Clear();
+            m_Frozen.AddRange(m_Plan.Placements.Select(Pin));
+            m_FrozenBase = OptionsKey(options);
+        }
+
+        /// <summary>Back to an automatic layout: moved, removed and added lots are forgotten.</summary>
+        private void ReleasePins()
+        {
+            m_Frozen.Clear();
+            m_Vacated.Clear();
+            m_HandEdited = false;
+            m_HandBase = null;
+        }
+
+        private void BeginHandEdit(Setting options)
+        {
+            if (!m_HandEdited)
             {
-                fit = first;
-                return true;
+                FreezePlan(options);
+                m_HandBase = m_Plan;
+                m_HandEdited = true;
+            }
+        }
+
+        /// <summary>Shift+click: takes the lot under the cursor out, or adds one on the empty spot there.</summary>
+        private void HandEdit(Setting options)
+        {
+            var at = new Vec2(m_Cursor.x, m_Cursor.z);
+            var hit = m_Plan.Placements.LastOrDefault(x => Polygon.PointInObb(x.Box, at));
+            if (hit == null)
+            {
+                FillSpot(options, at);
+                return;
             }
 
-            // Along the frontage: perpendicular to the facing direction of the snapped lot.
-            var f = first.Forward;
-            var along = new Vec2(-f.Y, f.X);
-            for (double off = 1; off <= w; off += 1)
+            BeginHandEdit(options);
+            int index = m_Frozen.FindLastIndex(f => SameLot(f, hit));
+            if (index < 0)
             {
-                foreach (double sign in new[] { 1.0, -1.0 })
-                {
-                    var box = SnapLot(itemId, w, d, at + along * (off * sign), first.Forward);
-                    if (LotFits(box, pinned, null))
-                    {
-                        fit = box;
-                        return true;
-                    }
-                }
+                return;
             }
 
-            fit = first;
-            return false;
+            m_Frozen.RemoveAt(index);
+            m_Vacated.Add(hit.Box);
+            m_MoveVersion++;
+            Note($"removed {hit.ItemId}; Shift+click the empty spot to add another", $"{hit.ItemId}을(를) 뺐습니다. 빈자리를 Shift+클릭하면 다른 건물을 넣습니다");
         }
 
         /// <summary>
-        /// Shift+click placement is on hold: it always takes the largest building that fits, with no
-        /// way to choose one. Bringing it back needs this set to true and the panel parts and the
-        /// PlacedOnly option shown again (see DESIGN.md). Not const, so the unused code stays
-        /// warning-free.
+        /// Adds a random building of the largest size that fits the empty spot, from the list (or
+        /// the checked items), within the max counts.
         /// </summary>
-        internal static readonly bool kDesignateEnabled = false;
-
-        /// <summary>
-        /// Shift+click: out of the list (or the checked items) pick the building that best fills the
-        /// free space at the cursor, i.e. the largest lot that still fits there flush against the
-        /// nearest road, and pin it.
-        /// </summary>
-        private void Designate(Setting options)
+        private void FillSpot(Setting options, Vec2 at)
         {
             var palette = PaletteStore.Get(options.ActivePalette);
-            if (palette == null || palette.Entries.Count == 0)
+            if (palette == null)
             {
-                Note("no list selected; create one first", "선택된 리스트가 없습니다. 리스트를 먼저 만드세요");
                 return;
             }
 
-            var chosen = options.Scope == ItemScope.Checked ? options.Checked : null;
-            var at = new Vec2(m_Cursor.x, m_Cursor.z);
-            var seen = new HashSet<string>();
-            string bestName = null;
-            Obb bestBox = default;
-            double bestArea = -1;
-            double bestDist = double.MaxValue;
-            int tried = 0;
-            bool uniqueSkipped = false;
-            foreach (var e in palette.Entries)
+            // The outlines the fill used: the painted blocks, or the drawn area.
+            var areas = m_Picked ? m_Regions.Select(r => r.Ring).ToList() : new List<List<Vec2>> { m_Plan.Boundary };
+            if (!areas.Any(a => Polygon.Contains(a, at)))
             {
-                var entry = m_Catalog.FindBuilding(e.Prefab);
-                if (entry == null || !seen.Add(entry.Name) || (chosen != null && !chosen.Contains(entry.Name)))
-                {
-                    continue;
-                }
-
-                // One per city: never pin a second copy of a unique building (placed or moved by hand).
-                if (entry.Item.IsUniqueBuilding && m_Fixed.Concat(m_Frozen).Any(f => f.ItemId == entry.Name))
-                {
-                    uniqueSkipped = true;
-                    continue;
-                }
-
-                tried++;
-                double w = entry.LotWidth * 8;
-                double d = entry.LotDepth * 8;
-                if (!TryFitNear(entry.Name, w, d, at, out var box))
-                {
-                    continue;
-                }
-
-                double area = w * d;
-                double dist = Vec2.Distance(box.Center, at);
-                if (area > bestArea + 1e-6 || (System.Math.Abs(area - bestArea) <= 1e-6 && dist < bestDist))
-                {
-                    bestName = entry.Name;
-                    bestBox = box;
-                    bestArea = area;
-                    bestDist = dist;
-                }
-            }
-
-            if (bestName == null)
-            {
-                if (tried == 0 && uniqueSkipped)
-                {
-                    Note("the unique building is already placed (one per city)", "고유건물은 이미 놓았습니다 (도시에 하나만)");
-                }
-                else if (tried == 0)
-                {
-                    Note("no loaded item in the list to place", "놓을 수 있는 항목이 리스트에 없습니다");
-                }
-                else
-                {
-                    Note("nothing in the list fits there: every building would overlap a building or a road", "그 자리에 맞는 건물이 없습니다 (모두 건물이나 도로와 겹침)");
-                }
-
+                Note("Shift+click inside the area to add a building", "영역 안의 빈자리를 Shift+클릭하면 건물을 넣습니다");
                 return;
             }
 
-            m_Fixed.Add(new Placement { ItemId = bestName, Box = bestBox });
-            m_PlanKey = string.Empty;
-            Note($"placed {bestName} (best fit of {tried}, {m_Fixed.Count} total)", $"{bestName} 배치 (후보 {tried}개 중 가장 잘 맞음, 총 {m_Fixed.Count}개)");
+            var items = InScope(options, palette.ToItems(n => m_Catalog.FindBuilding(n)?.Item));
+            var used = m_Plan.Placements.GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Count());
+            var site = new GapSite
+            {
+                At = at,
+                Areas = areas,
+                Roads = m_LastRoads.Concat(PlannedRoadSegments()).ToList(),
+                Blocked = m_Plan.Placements.Select(p => p.Box).Concat(m_LastObstacles).ToList(),
+                Vacated = m_Vacated,
+                OverlapSide = EffectiveSide(options),
+                OverlapBack = EffectiveBack(options),
+            };
+
+            if (!GapFill.TryPick(site, RemainingItems(items, used), m_Random, out var lot))
+            {
+                Note("nothing in the list fits there (buildings at their max count are left out)", "그 자리에 들어가는 건물이 없습니다 (최대 개수를 채운 건물은 제외)");
+                return;
+            }
+
+            BeginHandEdit(options);
+            m_Frozen.Add(Pin(lot));
+            m_MoveVersion++;
+            Note($"added {lot.ItemId}", $"{lot.ItemId}을(를) 넣었습니다");
+        }
+
+        private static List<PaletteItem> InScope(Setting options, List<PaletteItem> items)
+        {
+            if (options.Scope != ItemScope.Checked)
+            {
+                return items;
+            }
+
+            var chosen = options.Checked;
+            return items.Where(i => chosen.Contains(i.Id)).ToList();
         }
 
         private IEnumerable<RoadSegment> PlannedRoadSegments()
@@ -1173,6 +1101,11 @@ namespace BlockBuilder
         /// <summary>Panel button: compare several layouts of the current area and keep the best.</summary>
         internal void RequestOptimize()
         {
+            if (m_HandEdited)
+            {
+                ReleasePins(); // comparing layouts means laying the area out afresh
+            }
+
             m_OptimizeRequested = true;
             m_PlanKey = string.Empty;
         }
@@ -1193,7 +1126,6 @@ namespace BlockBuilder
         private JobHandle PlanAndSubmit(Setting options, JobHandle deps)
         {
             m_Submitted = 0;
-            m_Submissions.Clear();
             var palette = PaletteStore.Get(options.ActivePalette);
             if (palette == null || palette.Entries.Count == 0)
             {
@@ -1209,14 +1141,10 @@ namespace BlockBuilder
                 Mod.log.Warn($"builder: {missing.Count} palette entries not loaded, e.g. {string.Join(", ", missing.Take(5))}");
             }
 
-            if (options.Scope == ItemScope.Checked)
+            items = InScope(options, items);
+            if (options.Scope == ItemScope.Checked && items.Count == 0)
             {
-                var chosen = options.Checked;
-                items = items.Where(i => chosen.Contains(i.Id)).ToList();
-                if (items.Count == 0 && options.PlacementMode != FillMode.FixedOnly)
-                {
-                    Note("no items checked; check items in the panel or switch to the whole list", "체크한 항목이 없습니다. 패널에서 항목을 체크하거나 '리스트 전체'로 바꾸세요");
-                }
+                Note("no items checked; check items in the panel or switch to the whole list", "체크한 항목이 없습니다. 패널에서 항목을 체크하거나 '리스트 전체'로 바꾸세요");
             }
 
             var road = m_Catalog.FindRoad(options.NewRoadName?.Trim()) ?? m_Catalog.FindRoad("Small Road");
@@ -1244,7 +1172,7 @@ namespace BlockBuilder
                     Roads = (RoadOrder)System.Math.Max(0, System.Math.Min(3, options.RoadOrderMode)),
                     Variant = options.VariantIndex,
                 },
-                Fixed = m_Fixed.Concat(m_Frozen).Select(f => new Placement { ItemId = f.ItemId, Box = f.Box }).ToList(),
+                Fixed = m_Frozen.Select(Pin).ToList(),
             };
             CollectRoads(request);
             CollectBuildings(request);
@@ -1254,7 +1182,18 @@ namespace BlockBuilder
             var watch = System.Diagnostics.Stopwatch.StartNew();
             int variants = m_OptimizeRequested ? OptimizeVariants() : 1;
             m_OptimizeRequested = false;
-            if (variants > 1 && request.Fixed.Count == 0 && options.PlacementMode != FillMode.FixedOnly)
+            if (m_HandEdited)
+            {
+                // Edited by hand: the fill is not run again, so only what the player changed changes.
+                m_Plan = new LayoutResult
+                {
+                    Boundary = m_HandBase.Boundary,
+                    Roads = m_HandBase.Roads,
+                    Warnings = m_HandBase.Warnings,
+                    Placements = request.Fixed,
+                };
+            }
+            else if (variants > 1 && request.Fixed.Count == 0)
             {
                 // Try the variants and keep the best; the winner is stored so normal replans repeat it in one pass.
                 LayoutResult best = null;
@@ -1285,11 +1224,7 @@ namespace BlockBuilder
                 m_Plan = m_Picked ? PlanBlocks(request) : LayoutEngine.Run(request);
             }
             m_PlanRings = m_Picked ? m_Regions.Select(x => x.Outline).ToList() : new List<List<Vec2>> { m_Plan.Boundary ?? new List<Vec2>() };
-            if (options.PlacementMode == FillMode.FixedOnly && m_Fixed.Count == 0)
-            {
-                Note("'only Shift+clicked buildings' is on and nothing is placed yet", "'Shift+클릭한 것만 짓기'가 켜져 있고 아직 놓은 건물이 없습니다");
-            }
-            else if (m_Plan.Placements.Count == 0 && items.Count > 0)
+            if (!m_HandEdited && m_Plan.Placements.Count == 0 && items.Count > 0)
             {
                 Note("no lot fits; the area may not touch a road (draw over the road or enable streets)", "들어갈 필지가 없습니다. 영역이 도로에 닿는지 확인하거나 내부 도로 생성을 켜세요");
             }
@@ -1646,7 +1581,6 @@ namespace BlockBuilder
                 0f, 0f, 0f, 0f, UnityEngine.Time.deltaTime, Seed(index),
                 Snap.None, age, false, default(PlacementOverrides), deps);
             points.Dispose(handle);
-            NoteSubmittedObject(prefab, position);
             m_Submitted++;
             return handle;
         }
@@ -1681,7 +1615,6 @@ namespace BlockBuilder
             buffer.AddComponent(e, new CreationDefinition { m_Prefab = prefab, m_RandomSeed = Seed(10000 + m_Submitted).GetRandom(0).NextInt() });
             buffer.AddComponent(e, course);
             buffer.AddComponent(e, default(Updated));
-            NoteSubmittedRoad(prefab, a, b);
             m_Submitted++;
         }
 

@@ -99,28 +99,8 @@ function StatusCard({ state, t }: { state: BuilderState; t: Tr }) {
 
 /** Build and its helpers, stacked under the status in the left column. */
 function Actions({ state, t }: { state: BuilderState; t: Tr }) {
-    const [confirmUndo, setConfirmUndo] = useState(false);
     return (
         <div className={styles.actions}>
-            {confirmUndo && (
-                <div className={styles.prompt}>
-                    <div className={styles.promptLabel}>{t("confirmUndo")}</div>
-                    <div className={styles.promptRow}>
-                        <button
-                            className={`${styles.chip} ${styles.chipDanger}`}
-                            onClick={() => {
-                                actions.undoBuild();
-                                setConfirmUndo(false);
-                            }}
-                        >
-                            {t("undoBuild")}
-                        </button>
-                        <button className={styles.chip} onClick={() => setConfirmUndo(false)}>
-                            {t("cancel")}
-                        </button>
-                    </div>
-                </div>
-            )}
             <button className={`${styles.actionButton} ${styles.actionWide} ${styles.primary}`} disabled={!state.planned || state.buildings + state.streets === 0} onClick={actions.build}>
                 {t("build")}
             </button>
@@ -131,17 +111,8 @@ function Actions({ state, t }: { state: BuilderState; t: Tr }) {
                 <button className={`${styles.actionButton} ${styles.actionHalf}`} onClick={actions.shuffle}>
                     {t("shuffle")}
                 </button>
-                <button className={`${styles.actionButton} ${styles.actionHalf}`} onClick={actions.clearArea}>
+                <button className={`${styles.actionButton} ${styles.actionFull}`} onClick={actions.clearArea}>
                     {t("clear")}
-                </button>
-                <button
-                    className={`${styles.actionButton} ${styles.actionHalf}`}
-                    disabled={state.undoCount === 0 || state.undoing}
-                    title={t("undoHint")}
-                    // Always asks first: it deletes things in the city.
-                    onClick={() => setConfirmUndo(true)}
-                >
-                    {t("undoLabel")}
                 </button>
             </div>
         </div>

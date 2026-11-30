@@ -464,11 +464,16 @@ namespace BlockBuilder.Core
                 return Clear(ctx.Obstacles, box);
             }
 
+            return Clear(ctx.Obstacles, Inner(box, side, back));
+        }
+
+        /// <summary>The part of a lot that must stay clear when neighbours may overlap it.</summary>
+        internal static Obb Inner(Obb box, double side, double back)
+        {
             // Shrink at the sides and the back only, so the front stays flush with the road.
-            double width = Math.Max(1, box.Width - 2 * side);
-            double depth = Math.Max(1, box.Depth - back);
-            var inner = new Obb(box.Center + box.Forward * ((box.Depth - depth) / 2), box.Forward, width, depth);
-            return Clear(ctx.Obstacles, inner);
+            double width = Math.Max(1, box.Width - 2 * Math.Max(0, side));
+            double depth = Math.Max(1, box.Depth - Math.Max(0, back));
+            return new Obb(box.Center + box.Forward * ((box.Depth - depth) / 2), box.Forward, width, depth);
         }
 
         private static bool Clear(List<Obb> obstacles, Obb box)
