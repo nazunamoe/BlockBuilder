@@ -77,7 +77,7 @@
 	<!--Link to the forum post where the mod can be discussed-->
 	<ForumLink Value="" />
 	<!--Version of the mod-->
-	<ModVersion Value="0.2.0" />
+	<ModVersion Value="0.2.1" />
 	<!--Recommended version of the base game to use the mod-->
 	<GameVersion Value="1.0.*" />
 	<!--Dependency for the mod, can be set multiple times-->
@@ -89,21 +89,13 @@
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 	<!--<ChangeLog Value="" />-->
 	<ChangeLog>
-- Removed: the experimental "Undo last build".
-- Changed: Shift+click now edits the preview. It removes a building, or adds one that fits an empty spot. The old place-by-hand mode and the "Fill the rest" switch are gone.
-- Added: a Unique buildings group in the building search (at most one of each per build).
-- Fixed: with several painted areas, buildings you moved now count toward the max limit, and the fill works around them.
-- Fixed: the window opening too small until it was moved.
-- Fixed: a scaled window could be dragged past the right edge of the screen.
+- Fixed: the left side of the panel in some languages (Korean): the brush size label broke into one letter per line, and the step chips were cut off.
+- Fixed: updated for the latest game version so buildings are placed again.
 
 ---
 
-- 제거: 실험적 기능이던 "마지막 짓기 되돌리기".
-- 변경: Shift+클릭이 미리보기를 고칩니다. 건물을 빼거나, 빈자리에 들어가는 건물을 넣습니다. 이전의 직접 놓기 방식과 "빈자리 채우기" 스위치는 없어졌습니다.
-- 추가: 건물 찾기의 고유건물 그룹 (한 번에 종류별로 최대 1개).
-- 수정: 영역을 여러 개 칠했을 때, 옮긴 건물도 최대 개수에 포함하고 그 건물을 피해 채웁니다.
-- 수정: 창을 옮기기 전까지 작게 열리던 문제.
-- 수정: 배율이 바뀐 창을 화면 오른쪽 밖으로 끌 수 있던 문제.
+- 수정: 패널 왼쪽의 브러시 크기 글자가 한 글자씩 줄바꿈되고 단계 표시가 잘리던 문제(한국어).
+- 수정: 최신 게임 버전에 맞게 갱신해 건물이 다시 놓이도록 했습니다.
 	</ChangeLog>
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "twitter", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme", "bluesky"-->
 	<ExternalLink Type="github" Url="https://github.com/nazunamoe/BlockBuilder" />

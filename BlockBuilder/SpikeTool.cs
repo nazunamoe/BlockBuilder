@@ -316,7 +316,7 @@ namespace BlockBuilder
                 m_City.defaultTheme, points, default(NativeReference<AttachmentData>),
                 false, m_City.leftHandTraffic, false, false,
                 0f, 0f, 0f, 0f, UnityEngine.Time.deltaTime, Seed(index),
-                Snap.None, Game.Tools.AgeMask.Sapling, false, default(PlacementOverrides), deps);
+                Snap.None, Game.Tools.AgeMask.Sapling, false, 0f, false, default(PlacementOverrides), deps);
             points.Dispose(handle);
             m_Planned.Add(new SpikeAuditSystem.Expected { Prefab = building.Prefab, Name = building.Name, Position = position, IsRoad = false });
             return handle;

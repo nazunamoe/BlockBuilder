@@ -1579,7 +1579,7 @@ namespace BlockBuilder
                 m_City.defaultTheme, points, default(NativeReference<AttachmentData>),
                 false, m_City.leftHandTraffic, false, false,
                 0f, 0f, 0f, 0f, UnityEngine.Time.deltaTime, Seed(index),
-                Snap.None, age, false, default(PlacementOverrides), deps);
+                Snap.None, age, false, 0f, false, default(PlacementOverrides), deps);
             points.Dispose(handle);
             m_Submitted++;
             return handle;

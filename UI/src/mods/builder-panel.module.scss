@@ -85,13 +85,16 @@ $radius: 6rem;
 }
 
 .steps {
+    width: 100%;
     display: flex;
     flex-direction: row;
     margin-bottom: 8rem;
+    overflow: hidden;
 }
 
 .stepChip {
     flex: none;
+    white-space: nowrap;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -120,7 +123,8 @@ $radius: 6rem;
 }
 
 .stepCurrent {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     color: $text;
     background-color: $accent-soft;
 
@@ -943,6 +947,40 @@ $radius: 6rem;
 
     .segmented {
         margin-top: 0;
+    }
+
+    // The side column is narrow: label on its own row, then - value +, never one letter per line.
+    .stepper {
+        flex-wrap: wrap;
+        padding: 6rem 0 3rem 0;
+    }
+
+    .stepperLabel {
+        flex: none;
+        width: 100%;
+        margin-bottom: 3rem;
+        font-size: 12rem;
+        white-space: nowrap;
+    }
+
+    .stepValue {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+
+    .switchRow {
+        padding: 6rem 0;
+    }
+
+    .switchText {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .switch {
+        flex: none;
+        margin-left: 8rem;
     }
 }
 
