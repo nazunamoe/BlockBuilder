@@ -80,7 +80,7 @@ export const T: { [key: string]: [string, string] } = {
     results: ["results", "개 결과"],
     showingFirst: ["showing the first 80", "처음 80개만 표시"],
     addAll: ["Add all", "모두 추가"],
-    addAllTooMany: ["Narrow down to at most", "더 좁혀 주세요, 최대"],
+    addAllTooMany: ["limit", "최대"],
     noLimit: ["no limit", "제한 없음"],
     add: ["Add", "추가"],
     inList: ["Added", "있음"],

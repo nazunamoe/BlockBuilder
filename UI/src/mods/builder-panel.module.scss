@@ -1038,7 +1038,7 @@ $radius: 6rem;
     display: flex;
     flex-direction: row;
     align-items: center;
-    height: 96rem;
+    height: 64rem;
     margin-top: 6rem;
     padding: 6rem 10rem;
     background-color: $surface;
@@ -1047,8 +1047,8 @@ $radius: 6rem;
 
 .previewImage {
     flex: none;
-    width: 120rem;
-    height: 84rem;
+    width: 80rem;
+    height: 52rem;
     margin-right: 12rem;
     object-fit: contain;
     background-color: rgba(0, 0, 0, 0.25);
@@ -1176,6 +1176,11 @@ $radius: 6rem;
         opacity: 0.4;
         cursor: default;
     }
+}
+
+.subChip:disabled {
+    opacity: 0.4;
+    cursor: default;
 }
 
 .subChipOn {

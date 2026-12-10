@@ -22,6 +22,10 @@ const PANEL_WIDTH = 820;
 const PANE_MAX_REM = 640;
 /** Tabs row above the scrolling body, in rem (measured space the body gives up). */
 const TABS_REM = 40;
+/** Height (in rem) of what sits above or below the scrolling lists, so each list can take the rest. */
+const LIST_BUTTONS_REM = 170; // buttons above the list grid in the buildings tab
+const ADD_HEADER_REM = 64; // back button row above the add-view filters
+const ADD_RESERVE_REM = 136; // result header, notes and the preview box below the add-view results
 const POS_KEY = "blockBuilder.panelPos";
 const TAB_KEY = "blockBuilder.tab";
 const VIEW_KEY = "blockBuilder.addView";
@@ -600,7 +604,7 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
                     {t("addTo")}: <b>{current?.name ?? "-"}</b>
                 </span>
             </div>
-            <Scrollable className={styles.addFilterScroll} style={{ height: `${Math.max(120, paneMax - 64 * rem)}px` }} vertical>
+            <Scrollable className={styles.addFilterScroll} style={{ height: `${Math.max(120, paneMax - ADD_HEADER_REM * rem)}px` }} vertical>
             <div className={styles.fieldLabel}>{t("searchName")}</div>
             <TextField value={query ?? search.text} onChange={onQuery} />
 
@@ -614,6 +618,7 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
                     <button
                         key={s.id}
                         className={`${styles.subChip} ${search.group === s.id ? styles.subChipOn : ""}`}
+                        disabled={s.count === 0 && search.group !== s.id}
                         onClick={() => actions.setSearchGroup(search.group === s.id ? "" : s.id)}
                     >
                         <Glyph className={styles.shortcutGlyph} src={s.glyph} />
@@ -708,7 +713,7 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
                 <div className={styles.resultTools}>
                     <ViewButtons view={view} setView={setView} t={t} />
                     <button className={`${styles.chip} ${styles.chipPrimary}`} disabled={search.total === 0 || tooMany || !current} onClick={actions.addResults}>
-                        {tooMany ? `${t("addAllTooMany")} ${search.maxAddAll}` : `${t("addAll")} (${search.total})`}
+                        {tooMany ? `${t("addAll")} (${t("addAllTooMany")} ${search.maxAddAll})` : `${t("addAll")} (${search.total})`}
                     </button>
                     <button className={`${styles.chip} ${styles.chipDangerText}`} disabled={search.removable === 0} onClick={() => setConfirmRemove(true)}>
                         {t("removeAll")} ({search.removable})
@@ -739,9 +744,9 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
 
             {search.results.some((r) => r.inList) && <span className={styles.note}>{t("removeHint")}</span>}
             {search.results.length === 0 ? (
-                <div className={styles.empty} style={{ height: `${Math.max(120, paneMax - 168 * rem)}px` }}>{t("noResults")}</div>
+                <div className={styles.empty} style={{ height: `${Math.max(120, paneMax - ADD_RESERVE_REM * rem)}px` }}>{t("noResults")}</div>
             ) : view === "grid" ? (
-                <Scrollable className={styles.gridList} style={{ height: `${Math.max(120, paneMax - 168 * rem)}px`, maxHeight: "none" }} vertical>
+                <Scrollable className={styles.gridList} style={{ height: `${Math.max(120, paneMax - ADD_RESERVE_REM * rem)}px`, maxHeight: "none" }} vertical>
                     <div className={styles.grid}>
                         {search.results.map((r) => (
                             <div
@@ -775,7 +780,7 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
                     </div>
                 </Scrollable>
             ) : (
-                <Scrollable className={styles.itemList} style={{ height: `${Math.max(120, paneMax - 168 * rem)}px`, maxHeight: "none" }} vertical>
+                <Scrollable className={styles.itemList} style={{ height: `${Math.max(120, paneMax - ADD_RESERVE_REM * rem)}px`, maxHeight: "none" }} vertical>
                     {search.results.map((r) => (
                         <div key={r.name} className={styles.itemRow} onMouseEnter={() => setHover(r)} onMouseLeave={() => setHover(null)}>
                             <Star on={r.fav} className={styles.rowStar} onToggle={() => actions.toggleFavorite(r.name)} t={t} />
@@ -1068,7 +1073,7 @@ export const BuilderPanel = () => {
     const { pane, rem } = metrics;
     const bodyMax = Math.max(120, pane - TABS_REM * rem);
     // The list grid gets what the buttons above it leave.
-    const gridMax = Math.max(140, bodyMax - 170 * rem);
+    const gridMax = Math.max(140, bodyMax - LIST_BUTTONS_REM * rem);
 
     return (
         <div ref={windowRef} className={styles.window} style={{ left: `${pos.x - shiftLeft}px`, top: `${pos.y}px`, width: `${PANEL_WIDTH}rem` }}>
