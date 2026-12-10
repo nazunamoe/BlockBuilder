@@ -19,7 +19,7 @@ const MouseToolOptions: any = (() => {
 /** Landscape window: status and actions on the left, tabs on the right; adding buildings uses the full width. */
 const PANEL_WIDTH = 820;
 /** Tallest content area in rem, so the window stays short on any screen. */
-const PANE_MAX_REM = 520;
+const PANE_MAX_REM = 760;
 /** Tabs row above the scrolling body, in rem (measured space the body gives up). */
 const TABS_REM = 40;
 const POS_KEY = "blockBuilder.panelPos";
@@ -564,6 +564,11 @@ function UseTile({ label, icon, count, on, onClick }: { label: string; icon: str
     );
 }
 
+/** Keeps both ends of a long name (the shared prefix is rarely what tells two buildings apart). */
+function shortName(n: string, max = 22): string {
+    return n.length <= max ? n : `${n.slice(0, 8)}…${n.slice(n.length - (max - 9))}`;
+}
+
 /** Catalog search that adds to the current list; replaces the list view until Back. */
 function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { search: Search; lists: Lists; state: BuilderState; t: Tr; onBack: () => void; paneMax: number; rem: number }) {
     // Start from the text the C# side still filters by (it survives a UI reload).
@@ -578,6 +583,10 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
     const openGroup = search.groups.find((g) => g.id === search.group);
     const [view, setView] = useView();
     const [confirmRemove, setConfirmRemove] = useState(false);
+    // Level, source and lot size stay folded away until used; any active one keeps them open.
+    const [moreOpen, setMoreOpen] = useState(false);
+    const moreActive = search.level > 0 || search.source !== 0 || search.minWidth > 0 || search.maxWidth > 0 || search.minDepth > 0 || search.maxDepth > 0;
+    const showMore = moreOpen || moreActive;
 
     return (
         <div className={styles.addLayout}>
@@ -595,12 +604,13 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
             <div className={styles.fieldLabel}>{t("searchName")}</div>
             <TextField value={query ?? search.text} onChange={onQuery} />
 
-            <div className={styles.shortcutRow}>
+            {[[0, 2], [2, 3]].map(([from, to]) => (
+            <div key={from} className={styles.shortcutRow}>
                 {[
                     { id: "favorites", label: t("favorites"), glyph: "Media/Glyphs/StarFilled.svg", count: search.favoriteCount },
                     { id: "recent", label: t("recent"), glyph: "Media/Glyphs/ArrowCircular.svg", count: search.recentCount },
                     { id: "inlist", label: t("inThisList"), glyph: "Media/Glyphs/Checkmark.svg", count: search.inListCount },
-                ].map((s) => (
+                ].slice(from, to).map((s) => (
                     <button
                         key={s.id}
                         className={`${styles.subChip} ${search.group === s.id ? styles.subChipOn : ""}`}
@@ -612,6 +622,7 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
                     </button>
                 ))}
             </div>
+            ))}
 
             <div className={styles.fieldLabel}>{t("use")}</div>
             <div className={styles.useRow}>
@@ -655,6 +666,12 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
                 </div>
             )}
 
+            <button className={styles.moreToggle} onClick={() => !moreActive && setMoreOpen(!moreOpen)}>
+                {showMore ? "▾" : "▸"} {t("moreFilters")}
+                {moreActive && <span className={styles.subCount}>●</span>}
+            </button>
+            {showMore && (
+            <>
             <div className={styles.chipWrap}>
                 <span className={styles.fieldLabelInline}>{t("level")}</span>
                 {[0, 1, 2, 3, 4, 5].map((n) => (
@@ -677,6 +694,8 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
             <div className={styles.fieldLabel}>{t("lotSize")}</div>
             <RangeFilter label={t("lotWidth")} min={search.minWidth} max={search.maxWidth} minLabel={t("sizeMin")} maxLabel={t("sizeMax")} anyLabel={t("anySize")} onMin={actions.setSearchMinWidth} onMax={actions.setSearchMaxWidth} />
             <RangeFilter label={t("lotDepth")} min={search.minDepth} max={search.maxDepth} minLabel={t("sizeMin")} maxLabel={t("sizeMax")} anyLabel={t("anySize")} onMin={actions.setSearchMinDepth} onMax={actions.setSearchMaxDepth} />
+            </>
+            )}
             </Scrollable>
             </div>
 
@@ -750,7 +769,7 @@ function AddBuildings({ search, lists, state, t, onBack, paneMax, rem }: { searc
                                         </button>
                                     )}
                                 </div>
-                                <span className={styles.tileName}>{r.label || r.name}</span>
+                                <span className={styles.tileName} title={r.label || r.name}>{shortName(r.label || r.name)}</span>
                             </div>
                         ))}
                     </div>

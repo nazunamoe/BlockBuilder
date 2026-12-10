@@ -53,6 +53,7 @@ export const T: { [key: string]: [string, string] } = {
     searchName: ["Name or zone contains", "이름 또는 구역 검색"],
     anyCategory: ["All", "전체"],
     use: ["Use", "용도"],
+    moreFilters: ["More filters (level, source, size)", "상세 필터 (레벨, 출처, 크기)"],
     level: ["Level", "레벨"],
     anyLevel: ["Any", "전체"],
     levelHint: ["zoned buildings only", "구역 건물만"],
