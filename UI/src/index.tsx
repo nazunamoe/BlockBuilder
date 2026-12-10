@@ -7,8 +7,8 @@ import { BuilderPanel } from "mods/builder-panel";
 const TOOL_OPTIONS_PANEL = "game-ui/game/components/tool-options/tool-options-panel.tsx";
 
 const register: ModRegistrar = (moduleRegistry) => {
-    // Toolbar button at the top left of the game screen; the panel is shown while the tool is active.
-    moduleRegistry.append("GameTopLeft", BuilderButton);
+    // Toolbar button at the top right of the game screen; the panel is shown while the tool is active.
+    moduleRegistry.append("GameTopRight", BuilderButton);
     moduleRegistry.append("Game", BuilderPanel);
 
     // The game's tool options toolbar (snapping buttons) is rendered inside the builder panel, so hide
