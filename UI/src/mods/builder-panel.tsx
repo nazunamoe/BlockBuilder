@@ -19,7 +19,9 @@ const MouseToolOptions: any = (() => {
 /** Landscape window: status and actions on the left, tabs on the right; adding buildings uses the full width. */
 const PANEL_WIDTH = 820;
 /** Tallest content area in rem, so the window stays short on any screen. */
-const PANE_MAX_REM = 640;
+// The add view's list is capped at 360 rem in the stylesheet (.gridList), plus what sits below it
+// (ADD_RESERVE_REM), so a taller window would only leave an empty strip at the bottom.
+const PANE_MAX_REM = 500;
 /** Tabs row above the scrolling body, in rem (measured space the body gives up). */
 const TABS_REM = 40;
 /** Height (in rem) of what sits above or below the scrolling lists, so each list can take the rest. */
