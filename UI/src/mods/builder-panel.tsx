@@ -19,7 +19,7 @@ const MouseToolOptions: any = (() => {
 /** Landscape window: status and actions on the left, tabs on the right; adding buildings uses the full width. */
 const PANEL_WIDTH = 820;
 /** Tallest content area in rem, so the window stays short on any screen. */
-const PANE_MAX_REM = 760;
+const PANE_MAX_REM = 640;
 /** Tabs row above the scrolling body, in rem (measured space the body gives up). */
 const TABS_REM = 40;
 const POS_KEY = "blockBuilder.panelPos";
@@ -41,7 +41,7 @@ function StatusCard({ state, t }: { state: BuilderState; t: Tr }) {
     const current = state.planned ? 1 : 0;
     const steps = [t("stepDraw"), t("stepPreview"), t("stepBuild")];
     return (
-        <div className={styles.card}>
+        <div className={styles.card} style={{ width: "100%", boxSizing: "border-box" }}>
             <div className={styles.selectRow}>
                 <Segmented
                     value={state.selection}
@@ -100,7 +100,7 @@ function StatusCard({ state, t }: { state: BuilderState; t: Tr }) {
 /** Build and its helpers, stacked under the status in the left column. */
 function Actions({ state, t }: { state: BuilderState; t: Tr }) {
     return (
-        <div className={styles.actions}>
+        <div className={styles.actions} style={{ width: "100%", boxSizing: "border-box" }}>
             <button className={`${styles.actionButton} ${styles.actionWide} ${styles.primary}`} disabled={!state.planned || state.buildings + state.streets === 0} onClick={actions.build}>
                 {t("build")}
             </button>

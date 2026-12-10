@@ -1,6 +1,5 @@
 const path = require("path");
 const MOD = require("./mod.json");
-const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const { CSSPresencePlugin } = require("./tools/css-presence");
 const TerserPlugin = require("terser-webpack-plugin");
 const gray = (text) => `\x1b[90m${text}\x1b[0m`;
@@ -52,7 +51,9 @@ module.exports = {
         test: /\.s?css$/,
         include: path.join(__dirname, "src"),
         use: [
-          MiniCssExtractPlugin.loader,
+          // Styles are injected from the .mjs at run time. The separate .css file was not picked up
+          // by the game after changes (JS updates showed, CSS updates did not).
+          "style-loader",
           {
             loader: "css-loader",
             options: {
@@ -105,7 +106,6 @@ module.exports = {
     outputModule: true,
   },
   plugins: [
-    new MiniCssExtractPlugin(),
     new CSSPresencePlugin(),
     {
       apply(compiler) {
