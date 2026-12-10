@@ -131,6 +131,7 @@ export const T: { [key: string]: [string, string] } = {
 
     tabBuildings: ["Buildings", "건물"],
     tabSettings: ["Placement", "배치 설정"],
+    tabTrees: ["Trees", "나무 심기"],
     currentList: ["List", "리스트"],
     lists: ["Lists", "리스트 목록"],
     manage: ["Manage", "관리"],

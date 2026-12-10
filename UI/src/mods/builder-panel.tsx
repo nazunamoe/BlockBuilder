@@ -21,7 +21,7 @@ const PANEL_WIDTH = 820;
 /** Tallest content area in rem, so the window stays short on any screen. */
 // The add view's list is capped at 360 rem in the stylesheet (.gridList), plus what sits below it
 // (ADD_RESERVE_REM), so a taller window would only leave an empty strip at the bottom.
-const PANE_MAX_REM = 500;
+const PANE_MAX_REM = 490;
 /** Tabs row above the scrolling body, in rem (measured space the body gives up). */
 const TABS_REM = 40;
 /** Height (in rem) of what sits above or below the scrolling lists, so each list can take the rest. */
@@ -39,7 +39,7 @@ type Tr = (k: string) => string;
 /** What the hover preview shows: the game's name, the prefab id, size and picture. */
 type Shown = { name: string; label: string; size: string; thumb: string };
 type Prompt = "" | "new" | "fromChecked" | "rename" | "delete";
-type Tab = "buildings" | "settings";
+type Tab = "buildings" | "settings" | "trees";
 
 // ---------------------------------------------------------------- status
 
@@ -944,7 +944,14 @@ function PlacementSettings({ state, lists, t }: { state: BuilderState; lists: Li
                     </>
                 )}
             </Group>
+        </div>
+    );
+}
 
+/** Trees on empty ground: its own tab, with the species list given the room that is left. */
+function TreeSettings({ state, lists, t, listMax }: { state: BuilderState; lists: Lists; t: Tr; listMax: number }) {
+    return (
+        <div className={styles.groupGrid}>
             <Group title={t("treeFill")} wide>
                 <Switch value={state.treeFill} onChange={actions.setTreeFill} label={t("treeFill")} hint={t("treeFillHint")} />
                 {state.treeFill && (
@@ -969,7 +976,7 @@ function PlacementSettings({ state, lists, t }: { state: BuilderState; lists: Li
                         {lists.trees.length === 0 ? (
                             <div className={styles.empty}>{t("treeNone")}</div>
                         ) : (
-                            <Scrollable className={styles.itemList} vertical>
+                            <Scrollable className={styles.itemList} style={{ maxHeight: `${listMax}px` }} vertical>
                                 {[...lists.trees.filter((x) => x.checked), ...lists.trees.filter((x) => !x.checked)].map((tree) => (
                                     <div key={tree.name} className={styles.itemRow}>
                                         <Check checked={tree.checked} onClick={() => actions.toggleTree(tree.name)} />
@@ -996,7 +1003,10 @@ export const BuilderPanel = () => {
     const search = parseSearch(useValue(searchBinding));
     const windowRef = useRef<HTMLDivElement>(null);
     const { pos, onHandleDown, reset } = useDraggable(POS_KEY, DEFAULT_POS, windowRef);
-    const [tab, setTabState] = useState<Tab>(() => (loadJson(TAB_KEY, { tab: "buildings" }).tab === "settings" ? "settings" : "buildings"));
+    const [tab, setTabState] = useState<Tab>(() => {
+        const saved = loadJson(TAB_KEY, { tab: "buildings" }).tab;
+        return saved === "settings" || saved === "trees" ? saved : "buildings";
+    });
     const [adding, setAdding] = useState(false);
     const addingNow = adding && tab === "buildings";
 
@@ -1106,6 +1116,9 @@ export const BuilderPanel = () => {
                             <button className={`${styles.tab} ${tab === "settings" ? styles.tabOn : ""}`} onClick={() => setTab("settings")}>
                                 {t("tabSettings")}
                             </button>
+                            <button className={`${styles.tab} ${tab === "trees" ? styles.tabOn : ""}`} onClick={() => setTab("trees")}>
+                                {t("tabTrees")}
+                            </button>
                         </div>
 
                         <Scrollable className={styles.body} style={{ height: `${bodyMax}px` }} vertical>
@@ -1116,6 +1129,7 @@ export const BuilderPanel = () => {
                                 </>
                             )}
                             {tab === "settings" && <PlacementSettings state={state} lists={lists} t={t} />}
+                            {tab === "trees" && <TreeSettings state={state} lists={lists} t={t} listMax={Math.max(200 * rem, bodyMax - 260 * rem)} />}
                         </Scrollable>
                     </div>
                 </div>
